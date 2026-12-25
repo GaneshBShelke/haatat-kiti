@@ -77,6 +77,35 @@ test('at the minimum price a trip never loses money; one rupee lower it does', (
   }
 });
 
+/* --- growing cost --- */
+test('selling 20 of 80 quintals carries a quarter of 60,000 = 15,000', () => assert.equal(C.growShare(q20, { cost: 60000, crop: 80 }), 15000));
+test('no crop size means this load is the whole crop', () => assert.equal(C.growShare(q20, { cost: 60000, crop: null }), 60000));
+test('skipping the growing cost leaves profit unknown, not zero', () => {
+  const r = C.compare(q20, [A], { cost: null, crop: null }).best;
+  assert.equal(r.grow, null); assert.equal(r.profit, null); assert.equal(r.fullPrice, null); assert.equal(r.net, 20000);
+});
+test('a growing cost of 0 is an answer, so profit equals money in hand', () => assert.equal(C.compare(q20, [A], { cost: 0, crop: null }).best.profit, 20000));
+test('profit: 20,000 in hand - 15,000 = 5,000', () => assert.equal(C.compare(q20, [A], { cost: 60000, crop: 80 }).best.profit, 5000));
+test('loss at the low price: 14,000 - 15,000 = -1,000', () =>
+  assert.equal(C.compare(q20, [Object.assign({}, A, { low: 900 })], { cost: 60000, crop: 80 }).best.lowProfit, -1000));
+test('price that recovers everything: (4,000 + 15,000) / 20 = 950', () => assert.equal(C.compare(q20, [A], { cost: 60000, crop: 80 }).best.fullPrice, 950));
+test('bags: 40 of 160 bags is also a quarter', () => assert.equal(C.growShare({ unit: 'bag', count: 40, bagKg: 50 }, { cost: 60000, crop: 160 }), 15000));
+test('growing cost never changes which mandi is best or by how much', () => {
+  const without = C.compare(q20, [B, A]);
+  for (const cost of [0, 1, 15000, 90000, 500000]) {
+    const c = C.compare(q20, [B, A], { cost, crop: null });
+    assert.deepEqual(c.ranked.map((r) => r.index), without.ranked.map((r) => r.index));
+    assert.equal(c.lead, without.lead); assert.equal(c.ranked[1].matchPrice, without.ranked[1].matchPrice);
+  }
+});
+test('at the full-recovery price there is no loss; one rupee lower there is', () => {
+  for (let cost = 100; cost < 90000; cost += 977) {
+    const at = (usual) => C.compare({ unit: 'q', count: 13 }, [mandi({ usual, transport: 1500 })], { cost, crop: 40 }).best;
+    const full = at(1).fullPrice;
+    assert.ok(at(full).profit >= 0); assert.ok(at(full - 1).profit < 0);
+  }
+});
+
 /* --- receipt --- */
 const lot = (weight, rate, weightUnit = 'q', rateUnit = 'q') => ({ weight, rate, weightUnit, rateUnit });
 test('correct receipt: 10 q x 1,500 - 1,300 = 13,700', () => {

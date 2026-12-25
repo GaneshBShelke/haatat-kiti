@@ -1,14 +1,14 @@
 (function () {
   'use strict';
   var C = window.Calc, app = document.getElementById('app');
-  var MAX_MANDIS = 3, MAX_LOTS = 5, KEY = 'haatat-kiti';
+  var MAX_MANDIS = 3, MAX_LOTS = 5, KEY = 'haatat-kiti-2';
   var LAW = 'https://www.indiacode.nic.in/bitstream/123456789/15835/1/apmc_2026_updated.pdf';
   var ORDER = ['पहिला', 'दुसरा', 'तिसरा'];
 
   /* ---------- what the farmer has typed (kept only in this browser tab) ---------- */
   function newMandi() { return { name: '', usual: '', low: '', priceUnit: 'q', transport: '', hamali: '', hamaliMode: 'total', tolai: '', tolaiMode: 'total', other: '' }; }
   function newLot() { return { weight: '', weightUnit: 'kg', rate: '', rateUnit: 'q' }; }
-  function newSale() { return { unit: 'q', count: '', bagKg: '50', mandis: [newMandi()] }; }
+  function newSale() { return { unit: 'q', count: '', bagKg: '50', growCost: '', growCrop: '', mandis: [newMandi()] }; }
   function newSlip() { return { lots: [newLot()], gross: '', transport: '', hamali: '', tolai: '', commission: '', quality: '', sacks: '', other: '', paid: '' }; }
   var S = { a: newSale(), r: newSlip() };
   try {
@@ -33,6 +33,8 @@
   var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+  var BACK = '<button type="button" class="back" data-act="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>मागे</button>';
+
   function field(path, label, o) {
     o = o || {};
     var id = 'f-' + path.replace(/\./g, '-');
@@ -54,7 +56,7 @@
     }).join('') + '</div>';
   }
   function step(o) {
-    return '<header><div class="top"><button type="button" class="back" data-act="back">मागे</button>' +
+    return '<header><div class="top">' + BACK +
       '<span class="where">' + (o.where || '') + '</span></div>' +
       '<div class="bar" aria-hidden="true"><svg viewBox="0 0 100 6" preserveAspectRatio="none"><rect width="' + Math.round(o.done * 100) + '" height="6"/></svg></div></header>' +
       '<section class="ask"><h1 tabindex="-1">' + o.title + '</h1>' + (o.hint ? '<p class="hint">' + o.hint + '</p>' : '') + o.body + '</section>' +
@@ -88,7 +90,9 @@
       title: 'किती कांदा विकायचा आहे?', done: .06,
       body: pick('a.unit', 'मोजमाप', [['q', 'क्विंटल'], ['bag', 'गोण्या']]) +
         field('a.count', bag ? 'किती गोण्या?' : 'किती क्विंटल?', { placeholder: bag ? 'उदा. 40' : 'उदा. 20', after: bag ? 'गोण्या' : 'क्विंटल' }) +
-        (bag ? field('a.bagKg', 'एका गोणीचे वजन', { after: 'किलो', hint: 'साधारण 50 किलो धरले आहे. वेगळे असेल तर बदला.' }) : '')
+        (bag ? field('a.bagKg', 'एका गोणीचे वजन', { after: 'किलो', hint: 'साधारण 50 किलो धरले आहे. वेगळे असेल तर बदला.' }) : '') +
+        '<div class="extra">' + field('a.growCost', 'पिकवण्याचा एकूण खर्च (हवा असेल तर)', { rupee: true, hint: 'बियाणे, मशागत, लागवड, खते, निंदणी, फवारणी, पाणी, काढणी असे सगळे मिळून. नको असेल तर रिकामे ठेवा.' }) +
+        '<div class="then"' + (S.a.growCost.trim() ? '' : ' hidden') + '>' + field('a.growCrop', 'त्या खर्चातून विकण्याजोगा एकूण किती कांदा निघाला?', { after: bag ? 'गोण्या' : 'क्विंटल', hint: 'हा सगळाच आत्ता विकत असाल तर रिकामे ठेवा.' }) + '</div></div>'
     });
   }
   function price(i) {
@@ -136,7 +140,7 @@
 
   function saleInput() {
     var load = { unit: S.a.unit, count: num('a.count'), bagKg: num('a.bagKg') };
-    return { load: load, mandis: S.a.mandis.map(function (m) {
+    return { load: load, grow: { cost: num('a.growCost'), crop: num('a.growCrop') }, mandis: S.a.mandis.map(function (m) {
       return {
         usual: C.parseNumber(m.usual), low: C.parseNumber(m.low), priceUnit: m.priceUnit, transport: C.parseNumber(m.transport) || 0,
         hamali: C.parseNumber(m.hamali) || 0, hamaliMode: m.hamaliMode, tolai: C.parseNumber(m.tolai) || 0, tolaiMode: m.tolaiMode, other: C.parseNumber(m.other) || 0
@@ -149,7 +153,9 @@
     return '<div class="slip' + (first ? ' first' : '') + '"><h2>' + esc(mandiName(r.index)) + '</h2><dl>' +
       row('विक्री<small>' + plainNumber(r.quintals) + ' क्विंटल × ' + C.money(r.price) + '</small>', r.gross) +
       row('गाडीभाडे', -c.transport) + (c.hamali ? row('हमाली', -c.hamali) : '') + (c.tolai ? row('तोलाई', -c.tolai) : '') + (c.other ? row('इतर खर्च', -c.other) : '') +
-      row('हातात', r.net, 'sum') + '</dl></div>';
+      row('हातात', r.net, 'sum') +
+      (r.grow === null ? '' : row('पिकवण्याचा खर्च' + (num('a.growCrop') > num('a.count') ? '<small>' + C.money(num('a.growCost')) + ' पैकी या मालाचा वाटा</small>' : num('a.growCrop') === null ? '<small>पूर्ण खर्च याच मालावर धरला</small>' : ''), -r.grow) +
+        '<div class="end"><dt>' + (r.profit < 0 ? 'तोटा' : 'नफा') + '</dt><dd' + (r.profit < 0 ? ' class="minus"' : '') + '>' + rs(Math.abs(r.profit)) + '</dd></div>') + '</dl></div>';
   }
   function blanks(i) {
     var m = S.a.mandis[i];
@@ -158,7 +164,7 @@
   function point(cls, head, text) { return '<li class="' + cls + '"><b>' + head + '</b>' + text + '</li>'; }
 
   function resultA() {
-    var d = saleInput(), c = C.compare(d.load, d.mandis), b = c.best, name = esc(mandiName(b.index)), list = '';
+    var d = saleInput(), c = C.compare(d.load, d.mandis, d.grow), b = c.best, name = esc(mandiName(b.index)), list = '';
     var head;
     if (c.allLose) head = c.ranked.length > 1 ? 'या भावात एकाही बाजारात खर्च निघत नाही. सर्वात कमी तोटा: ' + name : name + ': या भावात खेपेचा खर्च निघत नाही';
     else if (c.tie) head = 'पैसे जवळपास सारखेच उरतात. थोडे जास्त: ' + name;
@@ -166,9 +172,10 @@
 
     if (b.lowNet !== null) list += b.lowNet < 0
       ? point('warn', 'भाव ' + C.money(b.lowPrice) + ' मिळाला तर तोटा', 'तेव्हा खेपेचा खर्च भागवायला ' + rs(-b.lowNet) + ' खिशातून जातील.')
-      : point('', 'भाव ' + C.money(b.lowPrice) + ' मिळाला तर हातात ' + C.money(b.lowNet), 'कमी भाव लागला तरी एवढे उरतील.');
+      : point('', 'भाव ' + C.money(b.lowPrice) + ' मिळाला तर हातात ' + C.money(b.lowNet), b.lowProfit === null ? 'कमी भाव लागला तरी एवढे उरतील.' : 'पिकवण्याचा खर्च धरला तर ' + rs(Math.abs(b.lowProfit)) + (b.lowProfit < 0 ? ' तोटा.' : ' नफा.'));
     if (c.lowBest) list += point('warn', 'कमी भाव लागला तर ' + esc(mandiName(c.lowBest.index)) + ' बरा', 'तिथे कमी भावातही ' + rs(c.lowBest.lowNet) + ' उरतात, इथे ' + rs(b.lowNet) + '.');
-    if (b.totalCost > 0) list += point('', 'खर्च निघण्यासाठी किमान भाव: ' + C.money(b.minPrice) + ' प्रति क्विंटल', 'यापेक्षा कमी भाव मिळाला तर खेप तोट्यात जाते.');
+    if (b.grow) list += point('', 'पिकवण्याचा खर्चही निघण्यासाठी किमान भाव: ' + C.money(b.fullPrice) + ' प्रति क्विंटल', 'फक्त या खेपेचा खर्च निघायला ' + rs(b.minPrice) + ' भाव पुरतो.');
+    else if (b.totalCost > 0) list += point('', 'खर्च निघण्यासाठी किमान भाव: ' + C.money(b.minPrice) + ' प्रति क्विंटल', 'यापेक्षा कमी भाव मिळाला तर खेप तोट्यात जाते.');
     var gaps = c.ranked.map(function (r) { var x = blanks(r.index); return x.length ? esc(mandiName(r.index)) + ': ' + x.join(', ') : ''; }).filter(Boolean);
     if (gaps.length) list += point('warn', 'हे भरलेले नाही, म्हणून ₹0 धरले', gaps.join('<br>') + '<br>खर्च असेल तर हातातले पैसे कमी होतील.');
 
@@ -180,18 +187,19 @@
       return '<p class="note">' + esc(mandiName(r.index)) + ' इथे प्रति क्विंटल ' + rs(r.matchPrice) + ' भाव मिळाला तर दोन्हीकडे सारखेच पैसे उरतील. तुम्ही भरलेला भाव ' + rs(r.price) + ' आहे.</p>';
     }).join('');
 
-    return '<div class="verdict' + (b.net < 0 ? ' loss' : '') + '"><h1 tabindex="-1">' + head + '</h1><p class="big money">' + C.money(b.net) + '</p>' +
-      (c.lead && !c.tie ? '<p>' + esc(mandiName(c.ranked[1].index)) + ' पेक्षा ' + rs(c.lead) + (c.allLose ? ' कमी तोटा' : ' जास्त') + '</p>' : '') + '</div>' +
+    return '<div class="verdict' + (b.net < 0 ? ' loss' : b.profit !== null && b.profit < 0 ? ' check' : '') + '">' + BACK + '<h1 tabindex="-1">' + head + '</h1><p class="big money">' + C.money(b.net) + '</p>' +
+      (c.lead && !c.tie ? '<p>' + esc(mandiName(c.ranked[1].index)) + ' पेक्षा ' + rs(c.lead) + (c.allLose ? ' कमी तोटा' : ' जास्त') + '</p>' : '') +
+      (b.profit === null ? '' : '<p class="profit">पिकवण्याचा खर्च वजा जाता ' + rs(Math.abs(b.profit)) + (b.profit < 0 ? ' तोटा' : ' नफा') + '</p>') + '</div>' +
       '<section class="answer">' + saleSlip(b, true) + (list ? '<ul class="points">' + list + '</ul>' : '') +
       (others ? '<div><h2 class="head">इतर बाजार</h2>' + others + match + '</div>' : '') +
-      '<p class="small">हा अंदाज आहे. कांदा पिकवण्याचा खर्च यात धरलेला नाही. निघण्याआधी भाव पुन्हा विचारा.</p>' +
+      '<p class="small">हा अंदाज आहे. ' + (b.grow === null ? 'कांदा पिकवण्याचा खर्च यात धरलेला नाही.' : c.ranked.length < 2 ? '' : 'पिकवण्याचा खर्च सगळ्या बाजारांसाठी सारखाच असतो, म्हणून त्यामुळे चांगला बाजार बदलत नाही.') + ' निघण्याआधी भाव पुन्हा विचारा.</p>' +
       '<div class="acts"><button type="button" class="main" data-act="share">हा हिशोब पाठवा</button>' +
       '<p class="said" aria-live="polite"></p>' +
       '<button type="button" class="other" data-act="change-a">आकडे बदला</button>' +
       '<button type="button" class="other" data-act="new-a">नवीन हिशोब</button><button type="button" class="plain" data-act="home">पहिल्या पानावर जा</button></div></section>';
   }
   function shareText() {
-    var d = saleInput(), c = C.compare(d.load, d.mandis);
+    var d = saleInput(), c = C.compare(d.load, d.mandis, d.grow);
     return 'हातात किती? (अंदाज)\n' + plainNumber(c.best.quintals) + ' क्विंटल कांदा, खर्च वजा जाऊन:\n' + c.ranked.map(function (r) {
       return mandiName(r.index) + ': ' + C.money(r.net) + ' (भाव ' + C.money(r.price) + '/क्विंटल)';
     }).join('\n') + '\n' + location.href.split('#')[0];
@@ -247,7 +255,7 @@
     }).join('') + CUTS.filter(function (c) { return r.ded[c[0]]; }).map(function (c) { return row(c[1], -r.ded[c[0]]); }).join('') +
       row('या कपातींनंतर', r.expected, 'sum') + '<div><dt>मिळाले</dt><dd>' + rs(r.paid) + '</dd></div></dl></div>';
     var legal = r.askTotal || !r.arithmeticOk;
-    return '<div class="verdict ' + cls + '"><h1 tabindex="-1">' + head + '</h1>' + (big ? '<p class="big money">' + big + '</p>' : '') + '</div>' +
+    return '<div class="verdict ' + cls + '">' + BACK + '<h1 tabindex="-1">' + head + '</h1>' + (big ? '<p class="big money">' + big + '</p>' : '') + '</div>' +
       '<section class="answer">' + slip + (list ? '<div><h2 class="head">' + (legal ? 'याबद्दल विचारा' : 'हे लक्षात ठेवा') + '</h2><ul class="points">' + list + '</ul></div>' : '') +
       (legal ? '<p>आधी व्यापाऱ्याला किंवा आडत्याला विचारा. उत्तर पटले नाही तर पट्टी घेऊन बाजार समितीच्या कार्यालयात जा.</p>' : '') +
       '<p class="small">हा तुम्ही भरलेल्या आकड्यांचा हिशोब आहे, कायदेशीर सल्ला नाही.' + (r.ded.commission || r.ded.quality ? ' कायद्याचा मजकूर 25 डिसेंबर 2026 रोजी पाहिला आहे: <a href="' + LAW + '" target="_blank" rel="noopener">मूळ कायदा (इंग्रजी PDF)</a>' : '') + '</p>' +
@@ -267,7 +275,13 @@
   function checksFor(hash) {
     var m = hash.match(/^a\/(\d)\/(\w+)$/), list = [];
     function add(path, o) { var e = need(path, o); if (e) list.push([path, e]); }
-    if (hash === 'a/qty') { add('a.count', { positive: true, max: 100000 }); if (S.a.unit === 'bag') add('a.bagKg', { positive: true, max: 200 }); }
+    if (hash === 'a/qty') { add('a.count', { positive: true, max: 100000 }); if (S.a.unit === 'bag') add('a.bagKg', { positive: true, max: 200 });
+      add('a.growCost', { optional: true });
+      if (S.a.growCost.trim()) {
+        add('a.growCrop', { optional: true, positive: true, max: 1000000 });
+        if (!list.length && num('a.growCrop') !== null && num('a.growCrop') < num('a.count')) list.push(['a.growCrop', 'आत्ता विकायच्या कांद्यापेक्षा हा आकडा कमी आहे. पुन्हा पाहा.']);
+      }
+    }
     else if (m) {
       var p = 'a.mandis.' + m[1] + '.';
       if (m[2] === 'price') {
@@ -295,7 +309,10 @@
     var el = document.querySelector('[data-field="' + path + '"]');
     if (!el) return;
     var note = el.querySelector('.note'), text = '', warn = false, m;
-    if (path === 'a.count' || path === 'a.bagKg') {
+    if (path === 'a.growCrop') {
+      var share = num('a.count') && num('a.growCrop') >= num('a.count') ? C.growShare({ count: num('a.count') }, { cost: num('a.growCost'), crop: num('a.growCrop') }) : null;
+      if (share !== null) text = 'आत्ता विकायच्या कांद्याचा वाटा: ' + C.money(share);
+    } else if (path === 'a.count' || path === 'a.bagKg') {
       if (S.a.unit === 'bag' && path === 'a.bagKg' && num('a.count') && num('a.bagKg')) text = 'एकूण ' + plainNumber(C.quintals('bag', num('a.count'), num('a.bagKg'))) + ' क्विंटल';
     } else if ((m = path.match(/^(a\.mandis\.\d|r\.lots\.\d)\.(usual|low|rate)$/))) {
       var unit = at(m[1] + (m[2] === 'rate' ? '.rateUnit' : '.priceUnit')), v = num(path);
@@ -308,7 +325,9 @@
     note.textContent = text;
     note.classList.toggle('warn', warn);
   }
-  function allLive() { document.querySelectorAll('[data-field]').forEach(function (f) { live(f.dataset.field); }); }
+  function allLive() {
+    var then = document.querySelector('.then');
+    if (then) then.hidden = !S.a.growCost.trim(); document.querySelectorAll('[data-field]').forEach(function (f) { live(f.dataset.field); }); }
   function showError(path, text) {
     var el = document.querySelector('[data-field="' + path + '"]');
     if (!el) return;
@@ -319,6 +338,8 @@
 
   /* ---------- moving between screens (the phone's back button works too) ---------- */
   function here() { return location.hash.replace(/^#\/?/, ''); }
+  var trail = [];
+  function goBack(hash) { if (trail.length > 1 && trail[trail.length - 2] === hash) history.back(); else goTo(hash); }
   function goTo(hash) { if (here() === hash) draw(); else location.hash = '/' + hash; }
   function draw() {
     stopListening();
@@ -341,7 +362,9 @@
     app.innerHTML = html;
     allLive();
   }
-  function arrive() { draw(); window.scrollTo(0, 0); var t = app.querySelector('h1'); if (t) t.focus({ preventScroll: true }); }
+  function arrive() {
+    if (trail[trail.length - 2] === here()) trail.pop(); else if (trail[trail.length - 1] !== here()) trail.push(here());
+    draw(); window.scrollTo(0, 0); var t = app.querySelector('h1'); if (t) t.focus({ preventScroll: true }); }
 
   function next() {
     var h = here(), bad = checksFor(h);
@@ -358,7 +381,7 @@
 
   var ACTS = {
     next: next,
-    back: function () { var s = stepsOf(here()), i = s.indexOf(here()); goTo(i > 0 ? s[i - 1] : ''); },
+    back: function () { var s = stepsOf(here()), i = s.indexOf(here()); goBack(i > 0 ? s[i - 1] : ''); },
     home: function () { goTo(''); },
     'start-a': function () { goTo('a/qty'); },
     'start-r': function () { goTo('r/lots'); },
@@ -408,7 +431,7 @@
       if (isText) value = alts[0].slice(0, 30);
       else for (var i = 0; i < alts.length && value === null; i++) { var n = C.parseNumber(alts[i]); if (n !== null) value = String(n); }
       if (value === null) { finish('“' + alts[0] + '” ऐकू आले, पण आकडा समजला नाही. पुन्हा बोला किंवा टाइप करा.'); return; }
-      put(path, value); document.querySelector('[data-path="' + path + '"]').value = value; finish();
+      put(path, value); document.querySelector('[data-path="' + path + '"]').value = value; finish(); allLive();
     };
     me.onerror = function (e) {
       got = true;
@@ -441,10 +464,11 @@
   app.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || !e.target.dataset.path) return;
     e.preventDefault();
-    var boxes = Array.prototype.slice.call(app.querySelectorAll('input')), i = boxes.indexOf(e.target);
+    var boxes = Array.prototype.slice.call(app.querySelectorAll('input')).filter(function (x) { return x.offsetParent; }), i = boxes.indexOf(e.target);
     if (i < boxes.length - 1) boxes[i + 1].focus(); else next();
   });
   window.addEventListener('hashchange', arrive);
+  trail.push(here());
   draw();
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function () { /* works online without it */ });
 })();

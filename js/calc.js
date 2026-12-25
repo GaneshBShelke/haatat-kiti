@@ -162,13 +162,29 @@
     };
   }
 
+  /*
+   * The part of the crop's growing cost that belongs to this load.
+   * grow: { cost, crop } where crop is the whole saleable crop in the same unit as load.count.
+   * No crop size means this load is the whole crop. No cost means unknown, not zero.
+   */
+  function growShare(load, grow) {
+    if (!grow || grow.cost === null || grow.cost === undefined) return null;
+    var crop = grow.crop || load.count;
+    return rupees(grow.cost * Math.min(1, load.count / crop));
+  }
+
   /* Two results closer than this share of the sale value are called "about the same". */
   var TIE = 0.02;
 
-  function compare(load, mandis) {
+  function compare(load, mandis, grow) {
+    var share = growShare(load, grow);
     var all = mandis.map(function (m, i) {
       var r = mandiResult(load, m);
       r.index = i;
+      r.grow = share;
+      r.profit = share === null ? null : r.net - share;
+      r.lowProfit = share === null || r.lowNet === null ? null : r.lowNet - share;
+      r.fullPrice = share === null ? null : upTo((r.totalCost + share) / r.quintals);
       return r;
     });
     var ranked = all.slice().sort(function (a, b) { return b.net - a.net || a.index - b.index; });
@@ -235,6 +251,6 @@
 
   return {
     parseNumber: parseNumber, quintals: quintals, perQuintal: perQuintal, money: money,
-    mandiResult: mandiResult, compare: compare, checkReceipt: checkReceipt, WORDS: WORDS
+    mandiResult: mandiResult, growShare: growShare, compare: compare, checkReceipt: checkReceipt, WORDS: WORDS
   };
 });

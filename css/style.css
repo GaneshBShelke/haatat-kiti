@@ -46,6 +46,12 @@ a { color: var(--onion); text-underline-offset: 3px; }
 /* ---------- question screens ---------- */
 .top { display: flex; align-items: center; gap: .5rem; padding: .5rem 1.25rem 0 .5rem; min-height: 3.5rem; }
 .back { background: none; border: 0; padding: .625rem .75rem; min-height: 3rem; color: var(--onion); font-weight: 700; }
+[hidden] { display: none !important; }
+.back { display: inline-flex; align-items: center; gap: .375rem; }
+.back svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.verdict .back { color: #fff; margin: -.5rem 0 .25rem -.75rem; }
+.extra { border-top: 2px dashed var(--slip-line); padding-top: 1.5rem; }
+.then { margin-top: 1.25rem; }
 .where { margin-left: auto; color: var(--soft); font-size: 1rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { height: 6px; background: #eadde3; margin: .25rem 1.25rem 0; border-radius: 3px; overflow: hidden; }
 .bar svg { display: block; width: 100%; height: 6px; }
@@ -112,6 +118,10 @@ a { color: var(--onion); text-underline-offset: 3px; }
 .slip dd { font-weight: 700; }
 .slip .sum { border-bottom: 0; align-items: baseline; padding-top: .75rem; font-size: 1.25rem; font-weight: 800; }
 .slip .sum dd { font-size: 1.625rem; color: var(--leaf); }
+.slip dl .end { border-bottom: 0; font-weight: 800; font-size: 1.1875rem; }
+.slip .end dd { color: var(--leaf); }
+.slip .end dd.minus { color: var(--loss); }
+.verdict .profit { margin-top: .375rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.45; }
 .slip .sum dd.minus { color: var(--loss); }
 .points { list-style: none; padding: 0; display: grid; gap: .875rem; }
 .points li { padding-left: .875rem; border-left: 5px solid var(--slip-line); }

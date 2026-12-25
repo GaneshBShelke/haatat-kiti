@@ -37,6 +37,7 @@ Small onion farmers in Maharashtra who are deciding where to sell, or whether to
 - money in hand at the usual price and at a low price
 - the lowest price that still covers the trip
 - the price a farther mandi must pay to be worth the journey
+- profit or loss, if the farmer adds a lump-sum growing cost
 
 **पट्टी तपासा (Check my receipt)** Takes the figures from a sale receipt (*patti*) and shows:
 
@@ -63,7 +64,16 @@ Money in hand = (quantity × price per quintal)
                 − other deductions
 ```
 
-The page uses plain formulas, not AI, so every result can be checked by hand. The cost of growing the crop is not included.
+The page uses plain formulas, not AI, so every result can be checked by hand.
+
+Growing cost is optional. When a farmer sells only part of the crop, only that part's share is counted:
+
+```text
+Growing cost for this load = total growing cost × (quantity sold now ÷ total saleable crop)
+Profit or loss             = money in hand − growing cost for this load
+```
+
+Growing cost is the same whichever mandi is chosen, so it never changes which mandi comes out best.
 
 Run the calculation tests with `node --test tests/calc.test.js`.
 
