@@ -1,5 +1,3 @@
-# haatat-kiti
-हातात किती? (How much in hand?): a free, mobile-first Marathi web page that helps Maharashtra's onion farmers compare mandis by the money they take home after transport and other costs.
 # हातात किती? (Haatat Kiti)
 
 **How much will I actually take home?**
@@ -8,9 +6,9 @@
 
 A free, mobile-first Marathi web page that helps onion farmers in Maharashtra compare mandis by **money in hand**, not just by market price.
 
-> **Status:** In development. Not yet tested with farmers.
+> **Status:** First working version. Not yet tested with farmers.
 >
-> **Live page (after first release):** https://ganeshbshelke.github.io/haatat-kiti/
+> **Try it:** https://ganeshbshelke.github.io/haatat-kiti/
 
 ## The problem
 
@@ -32,14 +30,28 @@ Mandi B has the better price, but Mandi A leaves the farmer with ₹1,200 more.
 
 Small onion farmers in Maharashtra who are deciding where to sell, or whether to sell this week.
 
-## Planned for version 1
+## What it does
 
-- [ ] Simple Marathi form with one question per screen
-- [ ] Mandi comparison by money in hand
-- [ ] Warning when a trip is likely to lose money
-- [ ] Sale receipt (*patti*) check for arithmetic errors and unclear deductions
-- [ ] Voice input on phones whose browser supports it
-- [ ] Date and source shown with every price
+**कुठे विकू? (Where should I sell?)** Compares up to 3 mandis and shows:
+
+- money in hand at the usual price and at a low price
+- the lowest price that still covers the trip
+- the price a farther mandi must pay to be worth the journey
+
+**पट्टी तपासा (Check my receipt)** Takes the figures from a sale receipt (*patti*) and shows:
+
+- whether the sale value and final payment add up
+- which deductions to ask about, such as commission or a cut for quality
+
+It works on small phones, accepts Marathi or English digits, takes voice input where the browser supports it, and opens without a signal after the first visit.
+
+### Why farmers enter the price themselves
+
+Onion prices can change sharply within weeks, and the same mandi can pay very different rates on one day. An old price would give a confident wrong answer, so the page asks for today's price and a low price.
+
+### Where the receipt questions come from
+
+The page points to two sections of the [Maharashtra Agricultural Produce Marketing Act, 1963](https://www.indiacode.nic.in/bitstream/123456789/15835/1/apmc_2026_updated.pdf), read on 25 December 2026: section 31(2), which says commission (*adat*) is charged to the buyer, and section 39, on deductions for quality or weight. It suggests questions to ask. It is not legal advice.
 
 ## How the calculation works
 
@@ -51,7 +63,9 @@ Money in hand = (quantity × price per quintal)
                 − other deductions
 ```
 
-The page uses plain formulas, not AI, so every result can be checked by hand.
+The page uses plain formulas, not AI, so every result can be checked by hand. The cost of growing the crop is not included.
+
+Run the calculation tests with `node --test tests/calc.test.js`.
 
 ## Why not another farmer chatbot?
 
@@ -63,12 +77,12 @@ Government services such as [Bharat-VISTAAR](https://pib.gov.in/PressReleasePage
 |---|---|---|
 | Farmers can choose between mandis | Many may have only one practical buyer | Ask farmers where they sold last time, and why |
 | Knowing the net amount changes the decision | Price information alone may not raise income | Check whether anyone changes where or when they sell |
-| Prices are recent enough to be useful | Reported prices can be late or missing | Show the date and source, and let farmers enter their own price |
+| Farmers can find out today's price before leaving | They may only learn it at the auction | Ask how they got the price, and whether the low-price answer helped |
 | Farmers can be reached through WhatsApp | A platform we don't own can change its rules | Keep the tool as an open web page that works from any link |
 
 ## Privacy
 
-The page does not ask for names, phone numbers or logins.
+The page does not ask for names, phone numbers or logins, and does not send typed figures anywhere. They stay in the browser tab. Voice input is optional and uses the browser's own speech service (for example, Google's), which may process the audio online.
 
 ## Important
 
