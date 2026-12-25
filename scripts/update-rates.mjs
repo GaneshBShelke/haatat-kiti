@@ -1,4 +1,5 @@
-/* Run by .github/workflows/rates.yml a few times a day. Writes data/onion.json only when a rate has changed. */
+/* Run by .github/workflows/rates.yml a few times a day. Writes data/onion.json only when a rate has changed.
+   A push that changes this folder also runs it. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { buildRates, MAX_KM } from './rates-lib.mjs';
 
