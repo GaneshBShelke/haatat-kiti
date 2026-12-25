@@ -98,6 +98,29 @@ a { color: var(--onion); text-underline-offset: 3px; }
 .main:active { background: var(--onion-dark); }
 .other { background: #fff; color: var(--onion); border: 2px solid var(--onion); }
 
+/* ---------- daily rates ---------- */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; }
+.pair .field { display: flex; flex-direction: column; justify-content: flex-end; }
+#rates { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; }
+.rates { list-style: none; padding: 0; margin: 0 -1.25rem; border-top: 1px solid var(--slip-line); }
+.rates li { border-bottom: 1px solid var(--slip-line); }
+.rate {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; row-gap: .125rem; width: 100%; text-align: left;
+  background: none; border: 0; border-left: 6px solid transparent; padding: .75rem 1.25rem .75rem calc(1.25rem - 6px); align-items: baseline;
+}
+.rate[aria-pressed="true"] { background: var(--slip); border-left-color: var(--onion); }
+.r-name { font-weight: 800; font-size: 1.25rem; line-height: 1.4; overflow-wrap: anywhere; }
+.r-price { font-weight: 800; font-size: 1.5rem; line-height: 1.3; text-align: right; }
+.r-sub, .r-range { font-size: 1rem; color: var(--soft); line-height: 1.5; }
+.r-range { text-align: right; }
+.r-hand { grid-column: 1 / -1; font-weight: 700; color: var(--leaf); }
+.r-hand.minus, .r-warn { color: var(--loss); }
+.r-warn { grid-column: 1 / -1; font-size: 1rem; font-weight: 700; line-height: 1.45; }
+.r-pick { grid-column: 2; grid-row: 3; justify-self: end; font-weight: 700; color: var(--onion); text-decoration: underline; text-underline-offset: 4px; font-size: 1rem; }
+.r-pick::after { content: "निवडा"; }
+.rate[aria-pressed="true"] .r-pick::after { content: "निवडला ✓"; }
+.big-name { font-size: 1.375rem; color: var(--onion-dark); overflow-wrap: anywhere; }
+
 /* ---------- answers ---------- */
 .verdict { padding: 1rem 1.25rem 3.25rem; background: var(--leaf); color: #fff; }
 .verdict.loss { background: var(--loss); }

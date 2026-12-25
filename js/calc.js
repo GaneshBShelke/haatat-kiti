@@ -205,6 +205,33 @@
     };
   }
 
+  /* ---------- daily mandi rates ---------- */
+
+  /* Whole days between two yyyy-mm-dd dates. */
+  function dayGap(on, today) { return Math.round((Date.parse(today) - Date.parse(on)) / 864e5); }
+
+  var OLD = 3; /* a rate older than this many days is listed last and marked */
+
+  /*
+   * rates: rows of data/onion.json. o: { quintals|null, perKm|null, sort: 'hand'|'price'|'near', today }
+   * hand = sale value minus transport only. It is null until both quantity and rate per km are known.
+   * Old rates always go last. Odd and white-onion rates go after the normal ones, so an unusual price is never the top answer.
+   */
+  function rankRates(rates, o) {
+    var known = o.quintals > 0 && o.perKm !== null && o.perKm !== undefined;
+    var list = rates.map(function (x) {
+      var age = Math.max(0, dayGap(x.on, o.today));
+      return { rate: x, age: age, old: age > OLD, fare: known ? rupees(x.km * o.perKm) : null,
+        hand: known ? rupees(o.quintals * x.p) - rupees(x.km * o.perKm) : null };
+    });
+    function group(r) { return r.old ? 2 : o.sort !== 'near' && (r.rate.odd || r.rate.white) ? 1 : 0; }
+    return list.sort(function (a, b) {
+      return group(a) - group(b) ||
+        (o.sort === 'hand' && known ? b.hand - a.hand : o.sort === 'near' ? a.rate.km - b.rate.km : b.rate.p - a.rate.p) ||
+        a.rate.km - b.rate.km || b.rate.p - a.rate.p;
+    });
+  }
+
   /* ---------- B. check my receipt ---------- */
 
   /*
@@ -251,6 +278,6 @@
 
   return {
     parseNumber: parseNumber, quintals: quintals, perQuintal: perQuintal, money: money,
-    mandiResult: mandiResult, growShare: growShare, compare: compare, checkReceipt: checkReceipt, WORDS: WORDS
+    mandiResult: mandiResult, growShare: growShare, compare: compare, dayGap: dayGap, rankRates: rankRates, checkReceipt: checkReceipt, WORDS: WORDS
   };
 });

@@ -1,0 +1,42 @@
+name: Update onion rates
+
+on:
+  schedule:
+    # 10:55, 13:55, 16:55 and 19:55 in India, just after the source refreshes
+    - cron: '25 5,8,11,14 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/rates.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: rates
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/calc.test.js tests/rates.test.mjs
+      - run: node scripts/update-rates.mjs
+      - name: Save and publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/onion.json
+          if git diff --cached --quiet; then echo "Nothing to publish."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update onion rates"
+          git pull --rebase origin main
+          git push
+          # a commit made by a workflow does not rebuild the site by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

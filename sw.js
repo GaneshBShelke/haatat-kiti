@@ -1,7 +1,7 @@
 /* Keeps a copy of the page on the phone so it opens at a market with no signal.
    The network is always tried first, so a new version shows up as soon as there is one. */
-const CACHE = 'haatat-kiti-2';
-const FILES = ['./', 'css/style.css?v=2', 'js/calc.js?v=2', 'js/app.js?v=2', 'icons/icon.svg', 'icons/icon-192.png', 'manifest.webmanifest'];
+const CACHE = 'haatat-kiti-3';
+const FILES = ['./', 'css/style.css?v=3', 'js/calc.js?v=3', 'js/app.js?v=3', 'icons/icon.svg', 'icons/icon-192.png', 'manifest.webmanifest', 'data/onion.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
