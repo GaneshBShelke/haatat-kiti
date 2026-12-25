@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { buildRates, letters, roadKm, sane, median } from '../scripts/rates-lib.mjs';
+import { buildRates, letters, roadKm, sane, median, fetchRetry } from '../scripts/rates-lib.mjs';
 const C = createRequire(import.meta.url)('../js/calc.js');
 const places = JSON.parse(await readFile(new URL('../scripts/markets.json', import.meta.url), 'utf8'));
 
@@ -38,6 +38,13 @@ test('too few rates, or a new layout, stops the update', () => {
   assert.throws(() => buildRates({ v: 1, rows: [row('Pune', 'APMC Pune', 1500)] }, places)); assert.throws(() => buildRates({ v: 2, rows: ten }, places));
 });
 test('median', () => { assert.equal(median([3, 1, 2]), 2); assert.equal(median([4, 1, 2, 3]), 2.5); });
+
+test('a short outage is retried, a long one is reported', async () => {
+  let n = 0;
+  const flaky = async () => (++n < 3 ? { ok: false, status: 503 } : { ok: true, json: async () => 'rates' });
+  assert.equal(await fetchRetry('x', { wait: 1, get: flaky }), 'rates'); assert.equal(n, 3);
+  await assert.rejects(fetchRetry('x', { tries: 2, wait: 1, get: async () => ({ ok: false, status: 503 }) }), /503/);
+});
 
 /* --- ranking on the page --- */
 const R = (n, km, p, o = {}) => ({ n, v: '', km, p, on: '2026-12-24', lo: 100, hi: 9000, ...o });

@@ -56,3 +56,17 @@ export function buildRates(state, places) {
   rates.sort((a, b) => a.km - b.km || a.n.localeCompare(b.n) || a.v.localeCompare(b.v));
   return { rates, mid, dropped, unknown };
 }
+
+/* Reads JSON, trying again after a short outage. */
+export async function fetchRetry(url, { tries = 4, wait = 5000, get = fetch } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await get(url, { signal: AbortSignal.timeout(60000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((done) => setTimeout(done, wait * i));
+    }
+  }
+}
