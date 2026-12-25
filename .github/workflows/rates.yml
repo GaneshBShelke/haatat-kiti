@@ -2,8 +2,9 @@ name: Update onion rates
 
 on:
   schedule:
-    # 10:55, 13:55, 16:55 and 19:55 in India, just after the source refreshes
-    - cron: '25 5,8,11,14 * * *'
+    # Every half hour from 10:40 to 21:10 in India. The source refreshes about 4 times a day,
+    # but GitHub can delay or skip a scheduled run, so one missed run must not matter.
+    - cron: '10,40 5-15 * * *'
   workflow_dispatch:
   push:
     branches: [main]
